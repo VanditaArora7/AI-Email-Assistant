@@ -288,9 +288,8 @@ function DraftCard({ item, onDecision, onRegenerate, actionLoading, success }) {
       <div className="draft-card__actions">
         {success ? (
           <div
-            className={`draft-card__success ${
-              success === "sent" ? "draft-card__success--sent" : ""
-            }`}
+            className={`draft-card__success ${success === "sent" ? "draft-card__success--sent" : ""
+              }`}
           >
             <div className="draft-card__success-icon">
               <Check size={13} strokeWidth={3} />
@@ -569,9 +568,8 @@ export default function App() {
       <main className="workspace">
         {/* ── Compose Panel ─────────────────────────── */}
         <section
-          className={`panel panel--compose ${
-            activeTab === "compose" ? "panel--visible" : ""
-          }`}
+          className={`panel panel--compose ${activeTab === "compose" ? "panel--visible" : ""
+            }`}
         >
           <div className="panel__inner animate-fade-in-up stagger-2">
             {/* Settings Bar */}
@@ -719,9 +717,8 @@ export default function App() {
 
         {/* ── Drafts Panel ──────────────────────────── */}
         <section
-          className={`panel panel--drafts ${
-            activeTab === "drafts" ? "panel--visible" : ""
-          }`}
+          className={`panel panel--drafts ${activeTab === "drafts" ? "panel--visible" : ""
+            }`}
         >
           <div className="panel__inner animate-fade-in-up stagger-2">
             <div className="drafts-header">

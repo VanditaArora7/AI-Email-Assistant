@@ -93,7 +93,7 @@ async function processNewMessages() {
           generatedReply,
           createdAt: new Date().toISOString(),
         });
-        
+
         // Add a 4 second delay to prevent hitting the Gemini 15 RPM rate limit
         await new Promise(resolve => setTimeout(resolve, 4000));
       } catch (error) {
@@ -187,7 +187,7 @@ app.post("/api/pending-replies/:id/decision", async (req, res) => {
 
     if (approve) {
       console.log("Sending reply for", draft.id, draft.source);
-      
+
       if (draft.source === "Email") {
         try {
           await sendEmailReply(draft);
