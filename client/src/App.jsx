@@ -10,36 +10,41 @@ import {
   Clock,
   ChevronDown,
   Mail,
-  MessageSquare,
   User,
   ArrowRight,
   X,
   Wand2,
   Inbox,
   Loader2,
+  PenTool,
+  MessageCircle,
+  AlignLeft,
+  Globe,
+  Hash,
+  Sparkle,
 } from "lucide-react";
 import "./App.css";
 
 // ─── Pill Button ──────────────────────────────────────────
-function PillButton({ selected, onClick, children }) {
+function PillButton({ selected, onClick, children, icon: Icon }) {
   return (
     <button
       onClick={onClick}
       className={`pill-btn ${selected ? "pill-btn--active" : ""}`}
       type="button"
     >
-      <span className="pill-btn__dot" />
+      {Icon && <Icon size={13} strokeWidth={2.5} />}
       <span>{children}</span>
     </button>
   );
 }
 
 // ─── Section Label ────────────────────────────────────────
-function SectionLabel({ children, hint }) {
+function SectionLabel({ children, icon: Icon }) {
   return (
     <div className="section-label">
-      <span className="section-label__text">{children}</span>
-      {hint && <span className="section-label__hint">{hint}</span>}
+      {Icon && <Icon size={14} strokeWidth={2} className="section-label__icon" />}
+      <span>{children}</span>
     </div>
   );
 }
@@ -54,7 +59,11 @@ function Toast({ message, type = "success", onClose }) {
   return (
     <div className={`toast toast--${type}`} role="alert">
       <div className="toast__icon">
-        {type === "success" ? <Check size={16} strokeWidth={2.5} /> : <X size={16} strokeWidth={2.5} />}
+        {type === "success" ? (
+          <Check size={16} strokeWidth={2.5} />
+        ) : (
+          <X size={16} strokeWidth={2.5} />
+        )}
       </div>
       <span className="toast__message">{message}</span>
     </div>
@@ -72,11 +81,11 @@ function TypingIndicator() {
   );
 }
 
-// ─── Skeleton Card ────────────────────────────────────────
+// ─── Skeleton ─────────────────────────────────────────────
 function SkeletonCard() {
   return (
     <div className="skeleton-card">
-      <div className="skeleton skeleton--title" />
+      <div className="skeleton skeleton--header" />
       <div className="skeleton skeleton--line" />
       <div className="skeleton skeleton--line short" />
     </div>
@@ -86,27 +95,27 @@ function SkeletonCard() {
 // ─── Draft Card ───────────────────────────────────────────
 function DraftCard({ item, onDecision, actionLoading, success }) {
   const [expanded, setExpanded] = useState(false);
-  const previewLength = 180;
+  const previewLength = 200;
   const isLong = item.generatedReply?.length > previewLength;
 
   return (
-    <div className="draft-card">
-      <div className="draft-card__header">
-        <div className="draft-card__meta">
+    <div className="draft-card animate-fade-in-up">
+      <div className="draft-card__top">
+        <div className="draft-card__sender-row">
           <div className="draft-card__avatar">
             <User size={14} strokeWidth={2.5} />
           </div>
-          <div className="draft-card__info">
-            <div className="draft-card__sender">
+          <div className="draft-card__sender-info">
+            <div className="draft-card__sender-name">
               {item.sender || "Unknown sender"}
             </div>
-            <div className="draft-card__subject">
+            <div className="draft-card__sender-subject">
               {item.subject || item.preview || "New message"}
             </div>
           </div>
         </div>
         <div className="draft-card__time">
-          <Clock size={12} />
+          <Clock size={11} strokeWidth={2} />
           <span>
             {new Date(item.createdAt).toLocaleDateString("en-US", {
               month: "short",
@@ -118,7 +127,7 @@ function DraftCard({ item, onDecision, actionLoading, success }) {
         </div>
       </div>
 
-      <div className="draft-card__reply">
+      <div className="draft-card__body">
         <div className="draft-card__reply-text">
           {expanded || !isLong
             ? item.generatedReply
@@ -129,10 +138,12 @@ function DraftCard({ item, onDecision, actionLoading, success }) {
             className="draft-card__expand"
             onClick={() => setExpanded(!expanded)}
           >
-            {expanded ? "Show less" : "Show more"}
+            {expanded ? "Show less" : "Read more"}
             <ChevronDown
               size={14}
-              className={`draft-card__expand-icon ${expanded ? "rotated" : ""}`}
+              className={`draft-card__expand-chevron ${
+                expanded ? "rotated" : ""
+              }`}
             />
           </button>
         )}
@@ -146,16 +157,16 @@ function DraftCard({ item, onDecision, actionLoading, success }) {
             }`}
           >
             <div className="draft-card__success-icon">
-              <Check size={14} strokeWidth={2.5} />
+              <Check size={13} strokeWidth={3} />
             </div>
-            {success === "sent" ? "Reply sent successfully" : "Draft saved"}
+            {success === "sent" ? "Sent successfully" : "Saved to drafts"}
           </div>
         ) : (
           <>
             <button
               onClick={() => onDecision(item.id, true)}
               disabled={actionLoading}
-              className="btn btn--success btn--sm"
+              className="btn btn--send btn--sm"
             >
               {actionLoading?.action === "send" ? (
                 <Loader2 size={14} className="spin" />
@@ -174,11 +185,26 @@ function DraftCard({ item, onDecision, actionLoading, success }) {
               ) : (
                 <FileText size={14} />
               )}
-              <span>Keep Draft</span>
+              <span>Keep</span>
             </button>
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+// ─── Empty State ──────────────────────────────────────────
+function EmptyState({ icon: Icon, title, hint }) {
+  return (
+    <div className="empty-state">
+      <div className="empty-state__glow">
+        <div className="empty-state__icon">
+          <Icon size={32} strokeWidth={1.2} />
+        </div>
+      </div>
+      <p className="empty-state__title">{title}</p>
+      <p className="empty-state__hint">{hint}</p>
     </div>
   );
 }
@@ -199,6 +225,7 @@ export default function App() {
   const [draftError, setDraftError] = useState("");
   const [copied, setCopied] = useState(false);
   const [toast, setToast] = useState(null);
+  const [activeTab, setActiveTab] = useState("compose");
   const replyRef = useRef(null);
 
   const generateReply = async () => {
@@ -317,6 +344,24 @@ export default function App() {
     }
   }, [reply]);
 
+  const toneOptions = [
+    { id: "professional", label: "Professional", icon: PenTool },
+    { id: "casual", label: "Casual", icon: MessageCircle },
+    { id: "friendly", label: "Friendly", icon: Sparkle },
+    { id: "recruiter", label: "Recruiter", icon: Zap },
+  ];
+
+  const lengthOptions = [
+    { id: "short", label: "Short" },
+    { id: "medium", label: "Medium" },
+    { id: "formal", label: "Formal" },
+  ];
+
+  const langOptions = [
+    { id: "english", label: "English" },
+    { id: "hinglish", label: "Hinglish" },
+  ];
+
   return (
     <div className="app">
       {/* Toast */}
@@ -328,66 +373,70 @@ export default function App() {
         />
       )}
 
-      {/* Ambient Background */}
-      <div className="ambient-bg">
-        <div className="ambient-bg__orb ambient-bg__orb--1" />
-        <div className="ambient-bg__orb ambient-bg__orb--2" />
-        <div className="ambient-bg__orb ambient-bg__orb--3" />
+      {/* Ambient Mesh Background */}
+      <div className="mesh-bg">
+        <div className="mesh-bg__orb mesh-bg__orb--1" />
+        <div className="mesh-bg__orb mesh-bg__orb--2" />
+        <div className="mesh-bg__orb mesh-bg__orb--3" />
       </div>
 
+      {/* Grid Pattern Overlay */}
+      <div className="grid-pattern" />
+
       {/* Header */}
-      <header className="header">
-        <div className="header__brand">
-          <div className="header__logo">
-            <Sparkles size={22} strokeWidth={2} />
-          </div>
-          <div className="header__brand-text">
-            <h1 className="header__title">AI Reply Assistant</h1>
-            <p className="header__subtitle">
-              Intelligent replies, crafted in seconds
-            </p>
-          </div>
+      <header className="header animate-fade-in-up">
+        <div className="header__logo">
+          <Sparkles size={24} strokeWidth={2} />
         </div>
-        <div className="header__badge">
-          <span className="header__badge-dot" />
-          <Zap size={12} strokeWidth={2.5} />
-          <span>Powered by AI</span>
-        </div>
+        <h1 className="header__title">
+          <span className="gradient-text">AI Reply</span> Assistant
+        </h1>
+        <p className="header__subtitle">
+          Intelligent replies crafted in seconds
+        </p>
       </header>
 
-      {/* Main Content */}
-      <main className="main">
-        {/* ── Compose & Reply Grid ──────────────────────── */}
-        <div className="content-grid">
-          {/* Compose Panel */}
-          <section className="card card--compose" id="compose-panel">
-            <div className="card__header">
-              <div className="card__header-icon-wrapper">
-                <Wand2 size={18} strokeWidth={2} />
-              </div>
-              <div>
-                <h2 className="card__title">Compose Reply</h2>
-                <p className="card__description">
-                  Configure tone and style, then paste your message
-                </p>
-              </div>
-            </div>
+      {/* Mobile Tab Switcher */}
+      <div className="mobile-tabs animate-fade-in-up stagger-1">
+        <button
+          className={`mobile-tabs__btn ${activeTab === "compose" ? "active" : ""}`}
+          onClick={() => setActiveTab("compose")}
+        >
+          <Wand2 size={15} />
+          Compose
+        </button>
+        <button
+          className={`mobile-tabs__btn ${activeTab === "drafts" ? "active" : ""}`}
+          onClick={() => setActiveTab("drafts")}
+        >
+          <Inbox size={15} />
+          Drafts
+          {pendingReplies.length > 0 && (
+            <span className="mobile-tabs__badge">{pendingReplies.length}</span>
+          )}
+        </button>
+      </div>
 
-            <div className="form-grid">
-              {/* Tone */}
-              <div className="field">
-                <SectionLabel>Tone</SectionLabel>
-                <div className="pill-group">
-                  {[
-                    { id: "professional", label: "Professional" },
-                    { id: "casual", label: "Casual" },
-                    { id: "friendly", label: "Friendly" },
-                    { id: "recruiter", label: "Aggressive Recruiter" },
-                  ].map((t) => (
+      {/* Main Workspace */}
+      <main className="workspace">
+        {/* ── Compose Panel ─────────────────────────── */}
+        <section
+          className={`panel panel--compose ${
+            activeTab === "compose" ? "panel--visible" : ""
+          }`}
+        >
+          <div className="panel__inner animate-fade-in-up stagger-2">
+            {/* Settings Bar */}
+            <div className="settings-bar">
+              <div className="settings-group">
+                <SectionLabel icon={AlignLeft}>Tone</SectionLabel>
+                <div className="pill-row">
+                  {toneOptions.map((t) => (
                     <PillButton
                       key={t.id}
                       selected={tone === t.id}
                       onClick={() => setTone(t.id)}
+                      icon={t.icon}
                     >
                       {t.label}
                     </PillButton>
@@ -395,15 +444,10 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Reply Length */}
-              <div className="field">
-                <SectionLabel>Reply Length</SectionLabel>
-                <div className="pill-group">
-                  {[
-                    { id: "short", label: "Short" },
-                    { id: "medium", label: "Medium" },
-                    { id: "formal", label: "Formal" },
-                  ].map((rt) => (
+              <div className="settings-group">
+                <SectionLabel icon={PenTool}>Length</SectionLabel>
+                <div className="pill-row">
+                  {lengthOptions.map((rt) => (
                     <PillButton
                       key={rt.id}
                       selected={replyType === rt.id}
@@ -415,14 +459,10 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Language */}
-              <div className="field">
-                <SectionLabel>Language</SectionLabel>
-                <div className="pill-group">
-                  {[
-                    { id: "english", label: "English" },
-                    { id: "hinglish", label: "Hinglish" },
-                  ].map((lang) => (
+              <div className="settings-group">
+                <SectionLabel icon={Globe}>Language</SectionLabel>
+                <div className="pill-row">
+                  {langOptions.map((lang) => (
                     <PillButton
                       key={lang.id}
                       selected={language === lang.id}
@@ -435,43 +475,48 @@ export default function App() {
               </div>
             </div>
 
-            {/* Message Input */}
-            <div className="field field--message">
-              <SectionLabel>Message to reply to</SectionLabel>
-              <textarea
-                id="message-input"
-                className="textarea"
-                placeholder="Paste an email, WhatsApp, or LinkedIn message here…"
-                value={message}
-                onChange={(e) => setMessage(e.target.value)}
-                rows={5}
-              />
+            {/* Inputs */}
+            <div className="input-stack">
+              <div className="input-field">
+                <label className="input-field__label">
+                  <MessageCircle size={14} />
+                  Message to reply to
+                </label>
+                <textarea
+                  className="textarea textarea--dark"
+                  placeholder="Paste an email, WhatsApp, or LinkedIn message here…"
+                  value={message}
+                  onChange={(e) => setMessage(e.target.value)}
+                  rows={5}
+                />
+              </div>
+
+              <div className="input-field">
+                <label className="input-field__label">
+                  <Hash size={14} />
+                  Keywords <span className="input-field__optional">optional</span>
+                </label>
+                <textarea
+                  className="textarea textarea--dark textarea--sm"
+                  placeholder="Add keywords or phrases to include, separated by commas…"
+                  value={keywords}
+                  onChange={(e) => setKeywords(e.target.value)}
+                  rows={2}
+                />
+              </div>
             </div>
 
-            {/* Keywords */}
-            <div className="field">
-              <SectionLabel hint="Optional">Keywords to include</SectionLabel>
-              <textarea
-                id="keywords-input"
-                className="textarea textarea--sm"
-                placeholder="Add keywords or phrases, separated by commas…"
-                value={keywords}
-                onChange={(e) => setKeywords(e.target.value)}
-                rows={2}
-              />
-            </div>
-
-            {/* Generate Button */}
+            {/* Generate CTA */}
             <button
-              id="generate-reply-btn"
               onClick={generateReply}
               disabled={loading || !message}
-              className="btn btn--primary btn--lg"
+              className="generate-btn"
             >
+              <div className="generate-btn__glow" />
               {loading ? (
                 <>
                   <Loader2 size={18} className="spin" />
-                  <span>Crafting reply…</span>
+                  <span>Crafting your reply…</span>
                 </>
               ) : (
                 <>
@@ -481,149 +526,148 @@ export default function App() {
                 </>
               )}
             </button>
-          </section>
+          </div>
 
-          {/* AI Reply Output */}
+          {/* Reply Output */}
           {reply && (
-            <section
+            <div
               ref={replyRef}
-              className="card card--reply"
-              id="reply-panel"
+              className="panel__inner panel__inner--reply animate-fade-in-up"
             >
-              <div className="card__header">
-                <div className="card__header-icon-wrapper card__header-icon-wrapper--accent">
-                  <Sparkles size={18} strokeWidth={2} />
+              <div className="reply-card">
+                <div className="reply-card__header">
+                  <div className="reply-card__title">
+                    <div className="reply-card__icon">
+                      <Sparkles size={16} strokeWidth={2} />
+                    </div>
+                    <span>AI-Generated Reply</span>
+                  </div>
+                  <button
+                    onClick={copyText}
+                    className={`copy-btn ${copied ? "copy-btn--success" : ""}`}
+                    title="Copy to clipboard"
+                  >
+                    {copied ? (
+                      <Check size={15} strokeWidth={2.5} />
+                    ) : (
+                      <Copy size={15} strokeWidth={2} />
+                    )}
+                  </button>
                 </div>
-                <div className="card__header-text">
-                  <h2 className="card__title">AI-Generated Reply</h2>
-                  <p className="card__description">Ready to use</p>
+                <div className="reply-card__body">
+                  <div className="reply-text">{reply}</div>
+                  {loading && <TypingIndicator />}
                 </div>
+                {copied && (
+                  <div className="reply-card__copied animate-fade-in">
+                    <Check size={12} strokeWidth={3} />
+                    Copied to clipboard
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </section>
+
+        {/* ── Drafts Panel ──────────────────────────── */}
+        <section
+          className={`panel panel--drafts ${
+            activeTab === "drafts" ? "panel--visible" : ""
+          }`}
+        >
+          <div className="panel__inner animate-fade-in-up stagger-2">
+            <div className="drafts-header">
+              <div className="drafts-header__info">
+                <div className="drafts-header__icon">
+                  <Inbox size={18} strokeWidth={2} />
+                </div>
+                <div>
+                  <h2 className="drafts-header__title">Pending Drafts</h2>
+                  <p className="drafts-header__count">
+                    {pendingReplies.length > 0
+                      ? `${pendingReplies.length} awaiting review`
+                      : "AI-generated replies waiting for you"}
+                  </p>
+                </div>
+              </div>
+              <div className="drafts-header__actions">
                 <button
-                  id="copy-reply-btn"
-                  onClick={copyText}
-                  className={`btn btn--icon ${copied ? "btn--icon--success" : ""}`}
-                  title="Copy to clipboard"
+                  onClick={loadPendingReplies}
+                  disabled={loadingDrafts}
+                  className="btn btn--ghost btn--sm"
                 >
-                  {copied ? (
-                    <Check size={16} strokeWidth={2.5} />
+                  <RefreshCw
+                    size={14}
+                    className={loadingDrafts ? "spin" : ""}
+                  />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  onClick={generateDraftsNow}
+                  disabled={loadingDrafts}
+                  className="btn btn--accent btn--sm"
+                >
+                  {loadingDrafts ? (
+                    <>
+                      <Loader2 size={14} className="spin" />
+                      <span>Working…</span>
+                    </>
                   ) : (
-                    <Copy size={16} strokeWidth={2} />
+                    <>
+                      <Zap size={14} />
+                      <span>Generate</span>
+                    </>
                   )}
                 </button>
               </div>
-
-              <div className="reply-content">
-                {reply}
-                {loading && <TypingIndicator />}
-              </div>
-
-              {copied && (
-                <div className="copy-toast">
-                  <Check size={12} strokeWidth={2.5} />
-                  Copied to clipboard
-                </div>
-              )}
-            </section>
-          )}
-        </div>
-
-        {/* ── Pending Drafts ────────────────────────────── */}
-        <section className="card card--drafts" id="drafts-panel">
-          <div className="card__header card__header--spread">
-            <div className="card__header-start">
-              <div className="card__header-icon-wrapper">
-                <Inbox size={18} strokeWidth={2} />
-              </div>
-              <div>
-                <h2 className="card__title">Pending Drafts</h2>
-                <p className="card__description">
-                  {pendingReplies.length > 0
-                    ? `${pendingReplies.length} draft${pendingReplies.length > 1 ? "s" : ""} awaiting review`
-                    : "AI-generated replies awaiting your review"}
-                </p>
-              </div>
             </div>
-            <div className="card__header-actions">
-              <button
-                id="refresh-drafts-btn"
-                onClick={loadPendingReplies}
-                disabled={loadingDrafts}
-                className="btn btn--ghost btn--sm"
-              >
-                <RefreshCw
-                  size={14}
-                  className={loadingDrafts ? "spin" : ""}
-                />
-                <span>Refresh</span>
-              </button>
-              <button
-                id="generate-drafts-btn"
-                onClick={generateDraftsNow}
-                disabled={loadingDrafts}
-                className="btn btn--primary btn--sm"
-              >
-                {loadingDrafts ? (
-                  <>
-                    <Loader2 size={14} className="spin" />
-                    <span>Working…</span>
-                  </>
-                ) : (
-                  <>
-                    <Zap size={14} />
-                    <span>Generate Now</span>
-                  </>
-                )}
-              </button>
-            </div>
+
+            {draftError && (
+              <div className="error-banner animate-slide-down">
+                <X size={14} strokeWidth={2.5} />
+                {draftError}
+              </div>
+            )}
+
+            {loadingDrafts && pendingReplies.length === 0 ? (
+              <div className="skeleton-list">
+                <SkeletonCard />
+                <SkeletonCard />
+              </div>
+            ) : pendingReplies.length === 0 ? (
+              <EmptyState
+                icon={Mail}
+                title="No pending drafts"
+                hint="The assistant is monitoring your inbox for new messages"
+              />
+            ) : (
+              <div className="drafts-list">
+                {pendingReplies.map((item) => (
+                  <DraftCard
+                    key={item.id}
+                    item={item}
+                    onDecision={handleDraftDecision}
+                    actionLoading={
+                      draftActionLoading.id === item.id
+                        ? draftActionLoading
+                        : null
+                    }
+                    success={
+                      draftSuccess.id === item.id
+                        ? draftSuccess.action
+                        : null
+                    }
+                  />
+                ))}
+              </div>
+            )}
           </div>
-
-          {draftError && (
-            <div className="error-banner">
-              <X size={14} strokeWidth={2.5} />
-              {draftError}
-            </div>
-          )}
-
-          {loadingDrafts && pendingReplies.length === 0 ? (
-            <div className="skeleton-list">
-              <SkeletonCard />
-              <SkeletonCard />
-            </div>
-          ) : pendingReplies.length === 0 ? (
-            <div className="empty-state">
-              <div className="empty-state__icon">
-                <Mail size={28} strokeWidth={1.5} />
-              </div>
-              <p className="empty-state__text">No pending drafts</p>
-              <p className="empty-state__hint">
-                The assistant is monitoring for new messages to reply to
-              </p>
-            </div>
-          ) : (
-            <div className="drafts-list">
-              {pendingReplies.map((item) => (
-                <DraftCard
-                  key={item.id}
-                  item={item}
-                  onDecision={handleDraftDecision}
-                  actionLoading={
-                    draftActionLoading.id === item.id
-                      ? draftActionLoading
-                      : null
-                  }
-                  success={
-                    draftSuccess.id === item.id ? draftSuccess.action : null
-                  }
-                />
-              ))}
-            </div>
-          )}
         </section>
       </main>
 
       {/* Footer */}
-      <footer className="footer">
-        <p>AI Reply Assistant · Built with precision</p>
+      <footer className="footer animate-fade-in">
+        <p>AI Reply Assistant</p>
       </footer>
     </div>
   );
