@@ -130,8 +130,12 @@ let rateLimitPauseUntil = 0;
 
 async function startContinuousPolling() {
   console.log("Starting continuous polling for new emails...");
-  // Initial run
-  await processNewMessages();
+  // Initial run — wrapped in try-catch so the server doesn't crash on auth errors
+  try {
+    await processNewMessages();
+  } catch (err) {
+    console.error("Initial polling failed (server will keep running):", err.message);
+  }
   // Set interval for subsequent runs
   setInterval(async () => {
     if (Date.now() < rateLimitPauseUntil) {
@@ -139,7 +143,11 @@ async function startContinuousPolling() {
       console.log(`Paused due to rate limit. Resuming in ~${mins} minute(s).`);
       return;
     }
-    await processNewMessages();
+    try {
+      await processNewMessages();
+    } catch (err) {
+      console.error("Polling error:", err.message);
+    }
   }, POLLING_INTERVAL);
 }
 
@@ -162,7 +170,7 @@ app.get("/api/pending-replies", async (req, res) => {
 app.post("/api/pending-replies/:id/decision", async (req, res) => {
   try {
     const { id } = req.params;
-    const { approve } = req.body;
+    const { approve, editedReply } = req.body;
     const items = await loadPendingReplies();
     const index = items.findIndex((item) => item.id === id);
 
@@ -171,6 +179,11 @@ app.post("/api/pending-replies/:id/decision", async (req, res) => {
     }
 
     const [draft] = items.splice(index, 1);
+
+    // If the user manually edited the reply text, use their version
+    if (editedReply !== undefined && editedReply.trim()) {
+      draft.generatedReply = editedReply;
+    }
 
     if (approve) {
       console.log("Sending reply for", draft.id, draft.source);
@@ -199,6 +212,72 @@ app.post("/api/pending-replies/:id/decision", async (req, res) => {
   } catch (error) {
     console.error(error);
     res.status(500).json({ error: "Unable to process decision." });
+  }
+});
+
+app.post("/api/pending-replies/:id/regenerate", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { tone = "professional", replyType = "medium", language = "english", keywords = "" } = req.body;
+    const items = await loadPendingReplies();
+    const index = items.findIndex((item) => item.id === id);
+
+    if (index === -1) {
+      return res.status(404).json({ error: "Draft not found." });
+    }
+
+    const draft = items[index];
+
+    // Tone descriptions
+    const toneDescriptions = {
+      professional: "professional and formal",
+      casual: "casual and friendly",
+      friendly: "warm and friendly",
+      recruiter: "enthusiastic like an aggressive recruiter with urgency and excitement"
+    };
+
+    // Reply length instructions
+    const replyLengthInstructions = {
+      short: "Keep the reply very brief and concise (2-3 sentences max).",
+      medium: "Write a moderate length reply (2-3 paragraphs).",
+      formal: "Write a detailed, formal reply with proper structure (3-4 paragraphs)."
+    };
+
+    const languageInstruction = language === "hinglish"
+      ? "Reply in Hinglish (mix of Hindi and English words). Use common Hinglish phrases and Hindi words mixed with English."
+      : "Reply in English.";
+
+    const keywordsInstruction = keywords.trim()
+      ? `Incorporate the following keywords or phrases naturally into the reply: ${keywords.trim()}`
+      : "";
+
+    const toneDesc = toneDescriptions[tone] || "professional and formal";
+    const lengthInstr = replyLengthInstructions[replyType] || "Write a moderate length reply (2-3 paragraphs).";
+
+    const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash-lite" });
+    const prompt = `
+      Generate a ${toneDesc} reply for the following ${draft.source} message:
+
+      ${draft.body}
+
+      ${lengthInstr}
+      ${languageInstruction}
+      ${keywordsInstruction}
+
+      Reply directly without any preamble or explanation.
+    `;
+
+    const result = await model.generateContent(prompt);
+    const responseText = typeof result.response.text === "function" ? result.response.text() : "";
+
+    items[index].generatedReply = responseText;
+    items[index].lastEditedAt = new Date().toISOString();
+    await savePendingReplies(items);
+
+    res.json({ success: true, generatedReply: responseText });
+  } catch (error) {
+    console.error("Regenerate error:", error);
+    res.status(500).json({ error: "Unable to regenerate draft." });
   }
 });
 

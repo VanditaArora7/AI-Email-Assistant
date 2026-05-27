@@ -694,7 +694,7 @@
   padding: 24px;
   transition: all 0.3s var(--ease-out);
   position: relative;
-  overflow: hidden;
+  overflow: visible;
 }
 
 .draft-card::before {
@@ -707,6 +707,8 @@
   background: linear-gradient(180deg, var(--accent-400), var(--accent-700));
   opacity: 0;
   transition: opacity 0.3s ease;
+  pointer-events: none;
+  z-index: 0;
 }
 
 .draft-card:hover {
@@ -803,6 +805,55 @@
   padding: 16px 18px;
 }
 
+/* ─── Editable Reply Textarea ──────────────────────────── */
+.draft-card__editable-text {
+  width: 100%;
+  min-height: 60px;
+  font-size: 14px;
+  line-height: 1.7;
+  font-family: var(--font-family);
+  color: var(--text-secondary);
+  white-space: pre-wrap;
+  background: rgba(3, 7, 18, 0.4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  padding: 16px 18px;
+  resize: none;
+  overflow: hidden;
+  box-sizing: border-box;
+  transition: border-color 0.25s var(--ease-out), background 0.25s var(--ease-out), box-shadow 0.25s var(--ease-out);
+  cursor: text;
+}
+
+.draft-card__editable-text:hover {
+  border-color: var(--border-default);
+  background: rgba(3, 7, 18, 0.6);
+}
+
+.draft-card__editable-text:focus {
+  outline: none;
+  border-color: var(--accent-500);
+  background: rgba(3, 7, 18, 0.7);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+  color: var(--text-primary);
+}
+
+.draft-card__modified-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding: 3px 10px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-400);
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  border-radius: var(--radius-full);
+  letter-spacing: 0.3px;
+  text-transform: uppercase;
+}
+
 .draft-card__expand {
   display: inline-flex;
   align-items: center;
@@ -835,6 +886,67 @@
 .draft-card__actions {
   display: flex;
   gap: 10px;
+  position: relative;
+  z-index: 1;
+  flex-wrap: wrap;
+}
+
+/* ─── Small Pill Variant ───────────────────────────────── */
+.pill-btn--small {
+  padding: 6px 12px;
+  font-size: 11px;
+  gap: 5px;
+}
+
+/* ─── Draft Edit Panel ─────────────────────────────────── */
+.draft-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  margin-bottom: 16px;
+  background: rgba(3, 7, 18, 0.5);
+  border: 1px solid rgba(99, 102, 241, 0.12);
+  border-radius: var(--radius-lg);
+  animation: slideDown 0.35s var(--ease-out);
+  position: relative;
+  z-index: 1;
+}
+
+.draft-edit__row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.draft-edit__regen-btn {
+  width: 100%;
+  margin-top: 4px;
+  padding: 10px 20px;
+}
+
+/* ─── Ghost Active State ───────────────────────────────── */
+.btn--ghost--active {
+  background: rgba(99, 102, 241, 0.12);
+  border-color: rgba(99, 102, 241, 0.3);
+  color: var(--accent-400);
+}
+
+.btn--ghost--active:hover:not(:disabled) {
+  background: rgba(99, 102, 241, 0.18);
+  border-color: rgba(99, 102, 241, 0.4);
+  color: var(--accent-300);
+}
+
+/* ─── Regenerating State ───────────────────────────────── */
+.draft-card__regenerating {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  color: var(--accent-400);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 .draft-card__success {
@@ -1130,6 +1242,16 @@
 
   .draft-card__actions .btn {
     width: 100%;
+  }
+
+  .draft-edit {
+    padding: 16px;
+    gap: 12px;
+  }
+
+  .pill-btn--small {
+    padding: 5px 10px;
+    font-size: 10px;
   }
 
   .reply-card__body {

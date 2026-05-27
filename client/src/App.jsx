@@ -22,18 +22,38 @@ import {
   Globe,
   Hash,
   Sparkle,
+  Edit3,
 } from "lucide-react";
 import "./App.css";
 
+// ─── Shared Options ───────────────────────────────────────
+const TONE_OPTIONS = [
+  { id: "professional", label: "Professional", icon: PenTool },
+  { id: "casual", label: "Casual", icon: MessageCircle },
+  { id: "friendly", label: "Friendly", icon: Sparkle },
+  { id: "recruiter", label: "Recruiter", icon: Zap },
+];
+
+const LENGTH_OPTIONS = [
+  { id: "short", label: "Short" },
+  { id: "medium", label: "Medium" },
+  { id: "formal", label: "Formal" },
+];
+
+const LANG_OPTIONS = [
+  { id: "english", label: "English" },
+  { id: "hinglish", label: "Hinglish" },
+];
+
 // ─── Pill Button ──────────────────────────────────────────
-function PillButton({ selected, onClick, children, icon: Icon }) {
+function PillButton({ selected, onClick, children, icon: Icon, small }) {
   return (
     <button
       onClick={onClick}
-      className={`pill-btn ${selected ? "pill-btn--active" : ""}`}
+      className={`pill-btn ${selected ? "pill-btn--active" : ""} ${small ? "pill-btn--small" : ""}`}
       type="button"
     >
-      {Icon && <Icon size={13} strokeWidth={2.5} />}
+      {Icon && <Icon size={small ? 11 : 13} strokeWidth={2.5} />}
       <span>{children}</span>
     </button>
   );
@@ -93,10 +113,46 @@ function SkeletonCard() {
 }
 
 // ─── Draft Card ───────────────────────────────────────────
-function DraftCard({ item, onDecision, actionLoading, success }) {
-  const [expanded, setExpanded] = useState(false);
-  const previewLength = 200;
-  const isLong = item.generatedReply?.length > previewLength;
+function DraftCard({ item, onDecision, onRegenerate, actionLoading, success }) {
+  const [editing, setEditing] = useState(false);
+  const [editedText, setEditedText] = useState(item.generatedReply || "");
+  const [editTone, setEditTone] = useState("professional");
+  const [editLength, setEditLength] = useState("medium");
+  const [editLang, setEditLang] = useState("english");
+  const [editKeywords, setEditKeywords] = useState("");
+  const [regenerating, setRegenerating] = useState(false);
+  const textareaRef = useRef(null);
+
+  // Sync editedText when generatedReply changes (e.g. after regenerate)
+  useEffect(() => {
+    setEditedText(item.generatedReply || "");
+  }, [item.generatedReply]);
+
+  // Auto-resize textarea to fit content
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "0";
+      textareaRef.current.style.height = textareaRef.current.scrollHeight + "px";
+    }
+  }, [editedText]);
+
+  const isTextModified = editedText !== item.generatedReply;
+
+  const handleRegenerate = async () => {
+    setRegenerating(true);
+    try {
+      await onRegenerate(item.id, {
+        tone: editTone,
+        replyType: editLength,
+        language: editLang,
+        keywords: editKeywords,
+      });
+      setEditKeywords("");
+      setEditing(false);
+    } finally {
+      setRegenerating(false);
+    }
+  };
 
   return (
     <div className="draft-card animate-fade-in-up">
@@ -128,26 +184,106 @@ function DraftCard({ item, onDecision, actionLoading, success }) {
       </div>
 
       <div className="draft-card__body">
-        <div className="draft-card__reply-text">
-          {expanded || !isLong
-            ? item.generatedReply
-            : item.generatedReply.slice(0, previewLength) + "…"}
-        </div>
-        {isLong && (
-          <button
-            className="draft-card__expand"
-            onClick={() => setExpanded(!expanded)}
-          >
-            {expanded ? "Show less" : "Read more"}
-            <ChevronDown
-              size={14}
-              className={`draft-card__expand-chevron ${
-                expanded ? "rotated" : ""
-              }`}
-            />
-          </button>
+        {regenerating ? (
+          <div className="draft-card__regenerating">
+            <Loader2 size={16} className="spin" />
+            <span>Regenerating reply…</span>
+          </div>
+        ) : (
+          <textarea
+            ref={textareaRef}
+            className="draft-card__editable-text"
+            value={editedText}
+            onChange={(e) => setEditedText(e.target.value)}
+            placeholder="AI reply will appear here…"
+          />
+        )}
+        {isTextModified && !regenerating && (
+          <div className="draft-card__modified-badge">
+            <Edit3 size={10} />
+            <span>Modified</span>
+          </div>
         )}
       </div>
+
+      {/* ─── Inline Edit Panel ───────────────────────── */}
+      {editing && (
+        <div className="draft-edit animate-slide-down">
+          <div className="draft-edit__row">
+            <SectionLabel icon={AlignLeft}>Tone</SectionLabel>
+            <div className="pill-row">
+              {TONE_OPTIONS.map((t) => (
+                <PillButton
+                  key={t.id}
+                  selected={editTone === t.id}
+                  onClick={() => setEditTone(t.id)}
+                  icon={t.icon}
+                  small
+                >
+                  {t.label}
+                </PillButton>
+              ))}
+            </div>
+          </div>
+          <div className="draft-edit__row">
+            <SectionLabel icon={PenTool}>Length</SectionLabel>
+            <div className="pill-row">
+              {LENGTH_OPTIONS.map((rt) => (
+                <PillButton
+                  key={rt.id}
+                  selected={editLength === rt.id}
+                  onClick={() => setEditLength(rt.id)}
+                  small
+                >
+                  {rt.label}
+                </PillButton>
+              ))}
+            </div>
+          </div>
+          <div className="draft-edit__row">
+            <SectionLabel icon={Globe}>Language</SectionLabel>
+            <div className="pill-row">
+              {LANG_OPTIONS.map((lang) => (
+                <PillButton
+                  key={lang.id}
+                  selected={editLang === lang.id}
+                  onClick={() => setEditLang(lang.id)}
+                  small
+                >
+                  {lang.label}
+                </PillButton>
+              ))}
+            </div>
+          </div>
+          <div className="draft-edit__row">
+            <SectionLabel icon={Hash}>Keywords</SectionLabel>
+            <textarea
+              className="textarea textarea--dark textarea--sm"
+              placeholder="Add keywords or phrases to include…"
+              value={editKeywords}
+              onChange={(e) => setEditKeywords(e.target.value)}
+              rows={2}
+            />
+          </div>
+          <button
+            onClick={handleRegenerate}
+            disabled={regenerating}
+            className="btn btn--accent btn--sm draft-edit__regen-btn"
+          >
+            {regenerating ? (
+              <>
+                <Loader2 size={14} className="spin" />
+                <span>Regenerating…</span>
+              </>
+            ) : (
+              <>
+                <Sparkles size={14} />
+                <span>Regenerate Reply</span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
 
       <div className="draft-card__actions">
         {success ? (
@@ -164,8 +300,16 @@ function DraftCard({ item, onDecision, actionLoading, success }) {
         ) : (
           <>
             <button
-              onClick={() => onDecision(item.id, true)}
-              disabled={actionLoading}
+              onClick={() => setEditing(!editing)}
+              disabled={actionLoading || regenerating}
+              className={`btn btn--ghost btn--sm ${editing ? "btn--ghost--active" : ""}`}
+            >
+              <Edit3 size={14} />
+              <span>{editing ? "Close" : "Edit"}</span>
+            </button>
+            <button
+              onClick={() => onDecision(item.id, true, editedText)}
+              disabled={actionLoading || regenerating}
               className="btn btn--send btn--sm"
             >
               {actionLoading?.action === "send" ? (
@@ -176,8 +320,8 @@ function DraftCard({ item, onDecision, actionLoading, success }) {
               <span>Send</span>
             </button>
             <button
-              onClick={() => onDecision(item.id, false)}
-              disabled={actionLoading}
+              onClick={() => onDecision(item.id, false, editedText)}
+              disabled={actionLoading || regenerating}
               className="btn btn--ghost btn--sm"
             >
               {actionLoading?.action === "keep" ? (
@@ -295,13 +439,13 @@ export default function App() {
     }
   };
 
-  const handleDraftDecision = async (id, approve) => {
+  const handleDraftDecision = async (id, approve, editedReply) => {
     try {
       setDraftActionLoading({ id, action: approve ? "send" : "keep" });
       const response = await fetch(`/api/pending-replies/${id}/decision`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ approve }),
+        body: JSON.stringify({ approve, editedReply }),
       });
       if (!response.ok) throw new Error("Failed to update draft");
       setDraftActionLoading({});
@@ -314,6 +458,28 @@ export default function App() {
       console.error(error);
       setDraftActionLoading({});
       setToast({ message: "Unable to perform that action.", type: "error" });
+    }
+  };
+
+  const handleDraftRegenerate = async (id, options) => {
+    try {
+      const response = await fetch(`/api/pending-replies/${id}/regenerate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(options),
+      });
+      if (!response.ok) throw new Error("Failed to regenerate draft");
+      const data = await response.json();
+      setPendingReplies((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, generatedReply: data.generatedReply } : item
+        )
+      );
+      setToast({ message: "Reply regenerated successfully!", type: "success" });
+    } catch (error) {
+      console.error(error);
+      setToast({ message: "Unable to regenerate reply.", type: "error" });
+      throw error;
     }
   };
 
@@ -343,24 +509,6 @@ export default function App() {
       replyRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
     }
   }, [reply]);
-
-  const toneOptions = [
-    { id: "professional", label: "Professional", icon: PenTool },
-    { id: "casual", label: "Casual", icon: MessageCircle },
-    { id: "friendly", label: "Friendly", icon: Sparkle },
-    { id: "recruiter", label: "Recruiter", icon: Zap },
-  ];
-
-  const lengthOptions = [
-    { id: "short", label: "Short" },
-    { id: "medium", label: "Medium" },
-    { id: "formal", label: "Formal" },
-  ];
-
-  const langOptions = [
-    { id: "english", label: "English" },
-    { id: "hinglish", label: "Hinglish" },
-  ];
 
   return (
     <div className="app">
@@ -431,7 +579,7 @@ export default function App() {
               <div className="settings-group">
                 <SectionLabel icon={AlignLeft}>Tone</SectionLabel>
                 <div className="pill-row">
-                  {toneOptions.map((t) => (
+                  {TONE_OPTIONS.map((t) => (
                     <PillButton
                       key={t.id}
                       selected={tone === t.id}
@@ -447,7 +595,7 @@ export default function App() {
               <div className="settings-group">
                 <SectionLabel icon={PenTool}>Length</SectionLabel>
                 <div className="pill-row">
-                  {lengthOptions.map((rt) => (
+                  {LENGTH_OPTIONS.map((rt) => (
                     <PillButton
                       key={rt.id}
                       selected={replyType === rt.id}
@@ -462,7 +610,7 @@ export default function App() {
               <div className="settings-group">
                 <SectionLabel icon={Globe}>Language</SectionLabel>
                 <div className="pill-row">
-                  {langOptions.map((lang) => (
+                  {LANG_OPTIONS.map((lang) => (
                     <PillButton
                       key={lang.id}
                       selected={language === lang.id}
@@ -647,6 +795,7 @@ export default function App() {
                     key={item.id}
                     item={item}
                     onDecision={handleDraftDecision}
+                    onRegenerate={handleDraftRegenerate}
                     actionLoading={
                       draftActionLoading.id === item.id
                         ? draftActionLoading
